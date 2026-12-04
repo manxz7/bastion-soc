@@ -4,22 +4,28 @@
 set -e
 REPO="/mnt/c/Users/hilmanxz/Documents/Side project/bastion-soc"
 AUDIT="$REPO/docker/waf/logs/audit.log"
+LINK="/var/log/modsec-audit.log"
 
-echo "[*] 1/4 Installing fail2ban..."
+echo "[*] 1/5 Installing fail2ban..."
 apt-get update -q
 apt-get install -y fail2ban
 
-echo "[*] 2/4 Installing jail + filter..."
+echo "[*] 2/5 Linking the WAF audit log to a space-free path..."
+ln -sf "$AUDIT" "$LINK"
+ls -l "$LINK"
+
+echo "[*] 3/5 Installing jail + filter..."
 cp "$REPO/fail2ban/filter.d/modsec-crs.conf" /etc/fail2ban/filter.d/modsec-crs.conf
 cp "$REPO/fail2ban/jail.local"                /etc/fail2ban/jail.local
 
-echo "[*] 3/4 Validating the filter against the live WAF log..."
-fail2ban-regex "$AUDIT" /etc/fail2ban/filter.d/modsec-crs.conf | grep -E "Lines:|matches|Failregex" || true
+echo "[*] 4/5 Validating the filter against the live WAF log..."
+fail2ban-regex "$LINK" /etc/fail2ban/filter.d/modsec-crs.conf | grep -E "Lines:|matches|Failregex|IP" || true
 
-echo "[*] 4/4 Starting fail2ban..."
+echo "[*] 5/5 Starting fail2ban..."
 systemctl enable fail2ban >/dev/null 2>&1 || true
 systemctl restart fail2ban
 sleep 3
+systemctl is-active fail2ban
 fail2ban-client status modsec-crs || true
 
 echo

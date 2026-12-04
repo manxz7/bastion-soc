@@ -11,8 +11,11 @@ banaction = iptables-allports
 
 [modsec-crs]
 enabled  = true
+# Read the WAF audit log as a FILE (Ubuntu defaults to the systemd journal).
+backend  = polling
 filter   = modsec-crs
-logpath  = /mnt/c/Users/hilmanxz/Documents/Side project/bastion-soc/docker/waf/logs/audit.log
+# Symlink without spaces (created by install-fail2ban.sh) -> the WAF audit.log.
+logpath  = /var/log/modsec-audit.log
 maxretry = 5
 findtime = 600
 bantime  = 3600

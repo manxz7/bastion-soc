@@ -77,6 +77,15 @@ custom alert with a MITRE ATT&CK mapping — visible in the Threat Hunting dashb
 </p>
 <p align="center"><i>Threat Hunting dashboard — alert levels and the MITRE ATT&CK breakdown of the attacks.</i></p>
 
+### Active response — Fail2Ban
+
+Fail2Ban tails the same WAF audit log and bans repeat offenders at the firewall (iptables):
+
+<p align="center">
+  <img src="docs/fail2ban-ban.png" alt="Fail2Ban jail status showing a banned IP" width="70%">
+</p>
+<p align="center"><i>The <code>modsec-crs</code> jail active and enforcing a ban via iptables.</i></p>
+
 ## The three layers (and why)
 
 | Layer | Tool | Role | Blue-team skill |
