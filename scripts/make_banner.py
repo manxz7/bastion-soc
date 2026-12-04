@@ -1,101 +1,134 @@
-"""Generate the BastionSOC cover banner (docs/cover.png). Pure Pillow.
+"""Generate the BastionSOC cover banner (docs/cover.png).
+A 'SOC console / live alert feed' layout — deliberately different from
+SpoofSentry's centered shield. Pure Pillow.
     python scripts/make_banner.py
 """
 from __future__ import annotations
-import math, random
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1600, 900
-SCALE = 2
-CW, CH = W * SCALE, H * SCALE
+S = 2
+CW, CH = W * S, H * S
 FONTS = "C:/Windows/Fonts"
-def font(name, size): return ImageFont.truetype(f"{FONTS}/{name}", size * SCALE)
+def font(n, s): return ImageFont.truetype(f"{FONTS}/{n}", s * S)
 
-f_title   = font("segoeuib.ttf", 120)
-f_tag     = font("segoeui.ttf", 37)
-f_eyebrow = font("segoeuib.ttf", 22)
-f_chip    = font("consolab.ttf", 26)
-f_foot    = font("consola.ttf", 25)
-f_pill    = font("segoeuib.ttf", 20)
+f_title   = font("segoeuib.ttf", 92)
+f_eyebrow = font("segoeuib.ttf", 21)
+f_tag     = font("segoeui.ttf", 32)
+f_tool    = font("consolab.ttf", 22)
+f_foot    = font("consola.ttf", 22)
+f_hdr     = font("segoeuib.ttf", 21)
+f_mono    = font("consola.ttf", 20)
+f_monob   = font("consolab.ttf", 23)
+f_chip    = font("consolab.ttf", 18)
 
-BG_TOP, BG_BOT = (6, 12, 10), (10, 26, 24)
-GREEN, GREEN_SOFT = (52, 211, 153), (167, 243, 208)
-BLUE, WHITE, MUTED, RED = (56, 189, 248), (237, 242, 247), (148, 163, 184), (248, 113, 113)
+BG1, BG2 = (8, 11, 22), (17, 24, 43)
+WHITE, SLATE, DIM = (237, 242, 247), (148, 163, 184), (100, 116, 139)
+INDIGO, BLUE = (129, 140, 248), (56, 189, 248)
+RED, AMBER, GREEN = (248, 113, 113), (245, 158, 11), (52, 211, 153)
 
-img = Image.new("RGB", (CW, CH), BG_TOP)
-draw = ImageDraw.Draw(img, "RGBA")
+img = Image.new("RGB", (CW, CH), BG1)
+d = ImageDraw.Draw(img, "RGBA")
 for y in range(CH):
     t = y / CH
-    draw.line([(0, y), (CW, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(BG_TOP, BG_BOT)))
+    d.line([(0, y), (CW, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(BG1, BG2)))
 
-# faint brick-wall / bastion grid
-random.seed(11)
-step = 70 * SCALE
-for gy in range(0, CH + step, step):
-    off = (step // 2) if (gy // step) % 2 else 0
-    for gx in range(-step, CW + step, step):
-        draw.rectangle([gx + off, gy, gx + off + step - 4, gy + step - 4], outline=(40, 70, 64, 30), width=1)
-
-# centered green glow behind shield
+# soft indigo glow top-left (behind the title)
 glow = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
-cx, cy = CW // 2, int(CH * 0.30)
-ImageDraw.Draw(glow).ellipse([cx-300*SCALE, cy-300*SCALE, cx+300*SCALE, cy+300*SCALE], fill=(52, 211, 153, 50))
-img = Image.alpha_composite(img.convert("RGBA"), glow.filter(ImageFilter.GaussianBlur(70*SCALE)))
-draw = ImageDraw.Draw(img, "RGBA")
+ImageDraw.Draw(glow).ellipse([-250*S, -150*S, 820*S, 760*S], fill=(99, 102, 241, 55))
+img = Image.alpha_composite(img.convert("RGBA"), glow.filter(ImageFilter.GaussianBlur(130*S)))
+d = ImageDraw.Draw(img, "RGBA")
 
-# shield emblem with check mark
-S = 128 * SCALE
-sx, sy = cx, cy
-top, shoulder = sy - int(S*1.15), sy - int(S*0.75)
-mid, tip = sy + int(S*0.15), sy + int(S*1.25)
-shield = [(sx, top), (sx+S, shoulder), (sx+S, mid), (sx, tip), (sx-S, mid), (sx-S, shoulder)]
-draw.polygon(shield, fill=(14, 40, 34, 190))
-for w, col in ((9*SCALE, (10, 30, 26, 255)), (5*SCALE, GREEN)):
-    draw.line(shield + [shield[0]], fill=col, width=w, joint="curve")
-# check mark
-draw.line([(sx-int(S*0.42), sy+int(S*0.02)), (sx-int(S*0.08), sy+int(S*0.42)), (sx+int(S*0.48), sy-int(S*0.40))],
-          fill=GREEN_SOFT, width=10*SCALE, joint="curve")
+M = 120 * S
 
-def center_text(d, y, text, fnt, fill):
-    w = d.textlength(text, font=fnt); d.text(((CW-w)/2, y), text, font=fnt, fill=fill); return w
-def center_spaced(d, y, text, fnt, fill, ls):
-    total = sum(d.textlength(c, font=fnt)+ls for c in text)-ls; x=(CW-total)/2
-    for c in text: d.text((x, y), c, font=fnt, fill=fill); x += d.textlength(c, font=fnt)+ls
+# ---------- LEFT: branding ----------
+def spaced(x, y, text, fnt, fill, ls):
+    for c in text:
+        d.text((x, y), c, font=fnt, fill=fill); x += d.textlength(c, font=fnt) + ls
 
-center_spaced(draw, int(CH*0.52), "WEB ATTACK DETECTION & RESPONSE", f_eyebrow, GREEN, 6*SCALE)
+# accent bar + eyebrow
+ey = int(CH * 0.30)
+d.rounded_rectangle([M, ey + 4*S, M + 44*S, ey + 10*S], radius=3*S, fill=INDIGO)
+spaced(M + 64*S, ey - 6*S, "SECURITY OPERATIONS HOMELAB", f_eyebrow, INDIGO, 4*S)
 
-ty = int(CH*0.56)
-tw = draw.textlength("BastionSOC", font=f_title)
-tx0 = (CW-tw)/2
-draw.text((tx0, ty), "Bastion", font=f_title, fill=WHITE)
-draw.text((tx0+draw.textlength("Bastion", font=f_title), ty), "SOC", font=f_title, fill=GREEN)
-title_bottom = draw.textbbox((tx0, ty), "BastionSOC", font=f_title)[3]
-uy = title_bottom + 16*SCALE
-draw.line([(tx0, uy), (tx0+tw, uy)], fill=(56, 189, 248, 190), width=5*SCALE)
+# title (two-tone, left-aligned)
+ty = int(CH * 0.355)
+d.text((M, ty), "Bastion", font=f_title, fill=WHITE)
+bx = M + d.textlength("Bastion", font=f_title)
+d.text((bx, ty), "SOC", font=f_title, fill=INDIGO)
 
-center_text(draw, uy + 26*SCALE, "WAF blocks it · Fail2Ban bans it · Wazuh sees it", f_tag, (203, 213, 225))
+# tagline
+tgy = int(CH * 0.52)
+d.text((M, tgy), "WAF blocks it.  Fail2Ban bans it.", f_tag, fill=(203, 213, 225)) if False else \
+    d.text((M, tgy), "WAF blocks it.  Fail2Ban bans it.", font=f_tag, fill=(203, 213, 225))
+d.text((M, tgy + 46*S), "Wazuh sees it.", font=f_tag, fill=(203, 213, 225))
 
-chips = ["WAF", "FAIL2BAN", "WAZUH SIEM", "MITRE ATT&CK"]
-pad, gap, ch_h = 18*SCALE, 16*SCALE, 48*SCALE
-widths = [draw.textlength(c, font=f_chip)+pad*2 for c in chips]
-cxp = (CW-(sum(widths)+gap*(len(chips)-1)))/2
-cyp = uy + 92*SCALE
-for c, w in zip(chips, widths):
-    draw.rounded_rectangle([cxp, cyp, cxp+w, cyp+ch_h], radius=11*SCALE, fill=(10, 30, 26, 255), outline=GREEN, width=2*SCALE)
-    draw.text((cxp+pad, cyp+11*SCALE), c, font=f_chip, fill=WHITE)
-    cxp += w + gap
+# tool pills (left-aligned row)
+tools = ["ModSecurity", "Fail2Ban", "Wazuh SIEM"]
+tx = M; tyy = int(CH * 0.68); th = 46*S
+for t in tools:
+    w = d.textlength(t, font=f_tool) + 34*S
+    d.rounded_rectangle([tx, tyy, tx + w, tyy + th], radius=10*S, fill=(20, 27, 46, 255),
+                        outline=(71, 85, 120, 255), width=2*S)
+    d.text((tx + 17*S, tyy + 11*S), t, font=f_tool, fill=SLATE)
+    tx += w + 14*S
 
-center_text(draw, cyp + ch_h + 40*SCALE, "ModSecurity  ·  OWASP CRS  ·  Fail2Ban  ·  Wazuh  ·  Docker", f_foot, MUTED)
+# footer tech
+d.text((M, int(CH * 0.86)), "Docker  ·  OWASP CRS  ·  MITRE ATT&CK  ·  Linux", font=f_foot, fill=DIM)
 
-# "403 BLOCKED" pill top-right
-lv = "403 BLOCKED"
-lw = draw.textlength(lv, font=f_pill)
-lx, ly = CW - lw - 90*SCALE, int(CH*0.08)
-draw.rounded_rectangle([lx-46*SCALE, ly-11*SCALE, lx+lw+18*SCALE, ly+34*SCALE], radius=22*SCALE,
-                       fill=(248, 113, 113, 24), outline=(248, 113, 113, 170), width=2*SCALE)
-draw.ellipse([lx-32*SCALE, ly+4*SCALE, lx-14*SCALE, ly+22*SCALE], fill=RED)
-draw.text((lx, ly), lv, font=f_pill, fill=(254, 202, 202))
+# ---------- RIGHT: SOC console / live alert feed ----------
+px0, py0 = int(CW * 0.495), int(CH * 0.165)
+px1, py1 = CW - M, int(CH * 0.835)
+# shadow
+sh = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+ImageDraw.Draw(sh).rounded_rectangle([px0+6*S, py0+10*S, px1+6*S, py1+10*S], radius=20*S, fill=(0, 0, 0, 150))
+img = Image.alpha_composite(img, sh.filter(ImageFilter.GaussianBlur(18*S)))
+d = ImageDraw.Draw(img, "RGBA")
+# card
+d.rounded_rectangle([px0, py0, px1, py1], radius=20*S, fill=(13, 18, 33, 255), outline=(44, 52, 78, 255), width=2*S)
+# header bar
+hh = 66*S
+d.rounded_rectangle([px0, py0, px1, py0 + hh + 20*S], radius=20*S, fill=(19, 25, 44, 255))
+d.rectangle([px0, py0 + hh - 10*S, px1, py0 + hh + 1*S], fill=(13, 18, 33, 255))
+for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+    cxx = px0 + 30*S + i * 26*S
+    d.ellipse([cxx, py0 + hh//2 - 7*S, cxx + 14*S, py0 + hh//2 + 7*S], fill=c)
+d.text((px0 + 140*S, py0 + hh//2 - 13*S), "WAZUH  ·  THREAT HUNTING", font=f_hdr, fill=SLATE)
+lv = "LIVE"
+lw = d.textlength(lv, font=f_chip)
+d.ellipse([px1 - lw - 58*S, py0 + hh//2 - 5*S, px1 - lw - 48*S, py0 + hh//2 + 5*S], fill=RED)
+d.text((px1 - lw - 36*S, py0 + hh//2 - 10*S), lv, font=f_chip, fill=RED)
+
+# alert rows
+rows = [
+    ("CRITICAL", RED,   "WAF blocked RCE attempt",       "T1190"),
+    ("HIGH",     AMBER, "WAF blocked SQL injection",     "T1190"),
+    ("HIGH",     AMBER, "WAF blocked XSS attack",        "T1059"),
+    ("MEDIUM",   BLUE,  "Scanner detected",              "T1595"),
+    ("BANNED",   GREEN, "Fail2Ban dropped 203.0.113.66", ""),
+]
+area_top = py0 + hh + 34*S
+area_bot = py1 - 34*S
+rowh = (area_bot - area_top) / len(rows)
+ry = area_top
+for idx, (sev, col, txt, mitre) in enumerate(rows):
+    cy = ry + rowh/2
+    # status dot (glow)
+    d.ellipse([px0 + 34*S, cy - 8*S, px0 + 50*S, cy + 8*S], fill=(col[0], col[1], col[2], 60))
+    d.ellipse([px0 + 37*S, cy - 5*S, px0 + 47*S, cy + 5*S], fill=col)
+    # severity label (bold, in its colour) — fixed column
+    d.text((px0 + 72*S, cy - 16*S), sev, font=f_monob, fill=col)
+    # alert text (white) — fixed column
+    d.text((px0 + 290*S, cy - 14*S), txt, font=f_mono, fill=WHITE)
+    # MITRE technique, right-aligned
+    if mitre:
+        mw = d.textlength(mitre, font=f_monob)
+        d.text((px1 - mw - 34*S, cy - 16*S), mitre, font=f_monob, fill=INDIGO)
+    # divider between rows
+    if idx < len(rows) - 1:
+        d.line([(px0 + 34*S, ry + rowh), (px1 - 34*S, ry + rowh)], fill=(40, 48, 72, 180), width=1*S)
+    ry += rowh
 
 out = img.convert("RGB").resize((W, H), Image.LANCZOS)
 dest = Path(__file__).resolve().parent.parent / "docs" / "cover.png"
