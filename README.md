@@ -111,6 +111,7 @@ The lab's controls map cleanly to industry frameworks — **Protect** (WAF), **D
 | Fail2Ban active response | RESPOND | A.5.26 Incident response |
 
 Full mapping (NIST CSF 2.0 + ISO/IEC 27001:2022 Annex A): **[docs/compliance-mapping.md](docs/compliance-mapping.md)**.
+A formal **Statement of Applicability** (Word, ISO 27001:2022 format) is also included: **[docs/BastionSOC-Statement-of-Applicability.docx](docs/BastionSOC-Statement-of-Applicability.docx)**.
 
 ## Reproduce it
 
