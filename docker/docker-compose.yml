@@ -1,0 +1,49 @@
+# BastionSOC — the vulnerable app behind a WAF.
+# Wazuh runs from its own compose file (see ../wazuh/README.md) so it can be
+# started/stopped independently and doesn't bloat this stack.
+#
+# Start:  docker compose up -d
+# Logs:   docker compose logs -f waf
+# Stop:   docker compose down
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop
+    container_name: juice-shop
+    restart: unless-stopped
+    # NOT published to the host — only the WAF is allowed to reach it.
+    expose:
+      - "3000"
+    networks:
+      - bastion
+
+  waf:
+    image: owasp/modsecurity-crs:nginx
+    container_name: waf
+    restart: unless-stopped
+    depends_on:
+      - juice-shop
+    ports:
+      - "80:8080"            # browser/attacker hits the WAF on :80
+    environment:
+      # --- send clean traffic to Juice Shop ---
+      BACKEND: "http://juice-shop:3000"
+      # --- ModSecurity engine ---
+      MODSEC_RULE_ENGINE: "On"            # On = block, DetectionOnly = log but allow
+      PARANOIA: "1"                       # CRS aggressiveness 1..4 (tune later)
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "5"                # block when anomaly score >= this
+      # --- audit log: JSON, only relevant (blocked/suspicious) events ---
+      MODSEC_AUDIT_ENGINE: "RelevantOnly"
+      MODSEC_AUDIT_LOG_FORMAT: "JSON"
+      MODSEC_AUDIT_LOG: "/var/log/modsecurity/audit.log"
+      MODSEC_AUDIT_LOG_TYPE: "Serial"
+    volumes:
+      # expose the audit log to the host so Fail2Ban + the Wazuh agent can read it
+      - ./waf/logs:/var/log/modsecurity
+    networks:
+      - bastion
+
+networks:
+  bastion:
+    driver: bridge

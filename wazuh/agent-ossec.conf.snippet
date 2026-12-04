@@ -1,0 +1,17 @@
+<!--
+  Add these <localfile> blocks to the Wazuh AGENT config on the Ubuntu host:
+      /var/ossec/etc/ossec.conf   (inside <ossec_config>)
+  then: sudo systemctl restart wazuh-agent
+-->
+
+<!-- ModSecurity JSON audit log (path = where docker-compose mounts it) -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/home/CHANGEME/bastion-soc/docker/waf/logs/audit.log</location>
+</localfile>
+
+<!-- Fail2Ban actions -->
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/log/fail2ban.log</location>
+</localfile>

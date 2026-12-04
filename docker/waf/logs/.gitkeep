@@ -1,0 +1,2 @@
+# ModSecurity writes audit.log here (mounted into the WAF container).
+# Log contents are gitignored; this file just keeps the folder in git.

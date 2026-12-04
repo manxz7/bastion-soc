@@ -1,0 +1,19 @@
+# Secrets / local config
+.env
+
+# WAF audit logs (can contain attack payloads + IPs; keep repo clean)
+docker/waf/logs/*
+!docker/waf/logs/.gitkeep
+
+# Wazuh deployment (cloned separately, has generated certs + data)
+wazuh/wazuh-docker/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Personal notes (optional)
+# docs/interview-prep.md

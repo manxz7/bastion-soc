@@ -1,0 +1,78 @@
+<!--
+  BastionSOC custom Wazuh rules for ModSecurity (OWASP CRS) WAF events.
+  The WAF writes a JSON audit line per transaction; Wazuh's built-in `json`
+  decoder flattens it (transaction.response.http_code, transaction.client_ip,
+  transaction.messages, ...). transaction.messages is one string holding the
+  CRS messages + tags, so we classify the attack by matching those tags.
+  Rule IDs 100100+ are the user-defined range. Verified with wazuh-logtest.
+-->
+<group name="bastion,web,modsecurity,">
+
+  <!-- Base: any ModSecurity (WAF) audit event -->
+  <rule id="100100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="transaction.producer.modsecurity">ModSecurity</field>
+    <description>ModSecurity (WAF) audit event</description>
+  </rule>
+
+  <!-- Any request the WAF blocked (HTTP 403) -->
+  <rule id="100110" level="10">
+    <if_sid>100100</if_sid>
+    <field name="transaction.response.http_code">^403$</field>
+    <description>WAF blocked a malicious web request from $(transaction.client_ip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web_attack,</group>
+  </rule>
+
+  <!-- Classify the blocked request by OWASP CRS attack tag -->
+  <rule id="100111" level="12">
+    <if_sid>100110</if_sid>
+    <field name="transaction.messages">attack-xss</field>
+    <description>WAF blocked XSS attack from $(transaction.client_ip)</description>
+    <mitre>
+      <id>T1059.007</id>
+    </mitre>
+    <group>xss,web_attack,</group>
+  </rule>
+
+  <rule id="100112" level="12">
+    <if_sid>100110</if_sid>
+    <field name="transaction.messages">attack-sqli</field>
+    <description>WAF blocked SQL injection from $(transaction.client_ip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>sql_injection,web_attack,</group>
+  </rule>
+
+  <rule id="100113" level="13">
+    <if_sid>100110</if_sid>
+    <field name="transaction.messages">attack-rce</field>
+    <description>WAF blocked remote code execution attempt from $(transaction.client_ip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>rce,web_attack,</group>
+  </rule>
+
+  <rule id="100114" level="8">
+    <if_sid>100110</if_sid>
+    <field name="transaction.messages">attack-protocol</field>
+    <description>WAF blocked an HTTP protocol violation from $(transaction.client_ip)</description>
+    <group>web_attack,</group>
+  </rule>
+
+  <!-- Vulnerability scanners / recon (nikto, etc.) -->
+  <rule id="100115" level="10">
+    <if_sid>100110</if_sid>
+    <field name="transaction.messages">scanner</field>
+    <description>WAF detected a vulnerability scanner from $(transaction.client_ip)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>recon,web_attack,</group>
+  </rule>
+
+</group>

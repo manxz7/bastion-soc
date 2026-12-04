@@ -1,0 +1,18 @@
+# BastionSOC — Fail2Ban jail for the ModSecurity WAF.
+# Installed by scripts/install-fail2ban.sh. Bans a source IP after it trips the
+# WAF (HTTP 403) `maxretry` times within `findtime`.
+[DEFAULT]
+# Never ban ourselves / loopback / the Docker gateway / local lab subnets.
+ignoreip  = 127.0.0.1/8 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+bantime   = 3600
+findtime  = 600
+maxretry  = 5
+banaction = iptables-allports
+
+[modsec-crs]
+enabled  = true
+filter   = modsec-crs
+logpath  = /mnt/c/Users/hilmanxz/Documents/Side project/bastion-soc/docker/waf/logs/audit.log
+maxretry = 5
+findtime = 600
+bantime  = 3600

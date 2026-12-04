@@ -1,0 +1,10 @@
+<!--
+  Decoder for the ModSecurity JSON audit log.
+  ModSecurity v3 writes one JSON object per transaction. Wazuh can parse JSON natively,
+  so we mainly tag it so our rules in local_rules.xml can match on the fields.
+  We'll refine the exact field paths once we capture a real audit.log sample.
+-->
+<decoder name="modsec-json">
+  <prematch>"transaction"</prematch>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
