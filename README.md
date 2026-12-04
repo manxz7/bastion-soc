@@ -99,6 +99,19 @@ The interesting work is layer 3: Wazuh's built-in JSON decoder parses the ModSec
 (`attack-xss`, `attack-sqli`, `attack-rce`, `scanner`) into a severity-rated, MITRE-mapped alert. Built
 and verified with `wazuh-logtest`. See **[docs/architecture.md](docs/architecture.md)**.
 
+## Framework alignment (NIST CSF · ISO 27001)
+
+The lab's controls map cleanly to industry frameworks — **Protect** (WAF), **Detect**
+(Wazuh SIEM), **Respond** (Fail2Ban):
+
+| Control | NIST CSF 2.0 | ISO/IEC 27001:2022 |
+|---|---|---|
+| ModSecurity WAF + OWASP CRS | PROTECT | A.8.23 Web filtering · A.8.26 App security |
+| Wazuh SIEM + custom rules | DETECT | A.8.16 Monitoring · A.8.15 Logging |
+| Fail2Ban active response | RESPOND | A.5.26 Incident response |
+
+Full mapping (NIST CSF 2.0 + ISO/IEC 27001:2022 Annex A): **[docs/compliance-mapping.md](docs/compliance-mapping.md)**.
+
 ## Reproduce it
 
 Full runbook: **[docs/lab-setup.md](docs/lab-setup.md)**. In short, on a Linux/Docker host:
